@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dijkstra - Alimentador Automático para dogs</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 50px 20px;
+        }
+        h1 { color: #0ea5e9; }
+        .container {
+            background-color: #1e293b;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-width: 800px;
+            width: 100%;
+        }
+        button {
+            background-color: #0ea5e9;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        button:hover { background-color: #0284c7; }
+        pre {
+            background-color: #0b0e14;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            line-height: 1.5;
+            overflow-x: auto;
+            color: #10b981; /* Verde de terminal */
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Simulação do Autômato</h1>
+    <div class="container">
+        <button onclick="executarSimulacao()">Rodar Algoritmo de Dijkstra</button>
+        <pre id="terminal">Aguardando execução...</pre>
+    </div>
+
+    <script>
+        class Aresta {
+            constructor(destino, peso) {
+                this.destino = destino;
+                this.peso = peso;
+            }
+        }
+
+        // Função principal do Dijkstra
+        function calcularDijkstra(grafo, inicio, fim) {
+            const distancias = {};
+            const predecessores = {};
+            const fila = [];
+
+            // Inicializa as distâncias com infinito
+            for (let vertice in grafo) {
+                distancias[vertice] = Infinity;
+                predecessores[vertice] = null;
+            }
+            
+            distancias[inicio] = 0;
+            fila.push(inicio);
+
+            while (fila.length > 0) {
+                // Ordena a fila para simular uma PriorityQueue (menor distância primeiro)
+                fila.sort((a, b) => distancias[a] - distancias[b]);
+                const atual = fila.shift();
+
+                if (atual === fim) break;
+
+                // Relaxamento das arestas
+                for (let aresta of grafo[atual]) {
+                    const novaDist = distancias[atual] + aresta.peso;
+                    
+                    if (novaDist < distancias[aresta.destino]) {
+                        distancias[aresta.destino] = novaDist;
+                        predecessores[aresta.destino] = atual;
+                        
+                        if (!fila.includes(aresta.destino)) {
+                            fila.push(aresta.destino);
+                        }
+                    }
+                }
+            }
+
+            // Reconstrói o caminho de trás para frente
+            const caminho = [];
+            let passo = fim;
+            while (passo !== null) {
+                caminho.push(passo);
+                passo = predecessores[passo];
+            }
+            return { custo: distancias[fim], caminho: caminho.reverse() };
+        }
+
+        function executarSimulacao() {
+            const terminal = document.getElementById("terminal");
+            terminal.innerHTML = "Iniciando processamento...\n\n";
+
+            // Montando o grafo
+            const grafo = {
+                'A': [], 'B': [], 'C': [], 'D': [], 'E': [], 'F': [],
+                'G': [], 'H': [], 'I': [], 'J': [], 'K': []
+            };
+
+            // Adicionando conexões
+            grafo['J'].push(new Aresta('B', 4), new Aresta('D', 4), new Aresta('G', 4), new Aresta('I', 4));
+            
+            grafo['B'].push(new Aresta('A', 4), new Aresta('J', 4));
+            grafo['D'].push(new Aresta('C', 4), new Aresta('E', 3));
+            grafo['G'].push(new Aresta('F', 3), new Aresta('H', 4));
+            grafo['I'].push(new Aresta('K', 4), new Aresta('J', 4));
+
+            grafo['A'].push(new Aresta('J', 2));
+            grafo['C'].push(new Aresta('J', 2));
+            grafo['E'].push(new Aresta('J', 3));
+            grafo['F'].push(new Aresta('J', 3));
+            grafo['H'].push(new Aresta('J', 2));
+            grafo['K'].push(new Aresta('J', 2));
+
+            const inicio = 'J';
+            const objetivo = 'E';
+
+            // Execução
+            const resultado = calcularDijkstra(grafo, inicio, objetivo);
+            
+            // Ciclo completo (retorno para J)
+            const custoCiclo = resultado.custo + 3; // +3 da aresta E -> J
+            const caminhoCiclo = [...resultado.caminho, 'J'];
+
+            // Imprimindo na tela (simulando um console log no HTML)
+            terminal.innerHTML += `[ROTA MÍNIMA - DIJKSTRA]\n`;
+            terminal.innerHTML += `Origem: ${inicio} | Objetivo: ${objetivo}\n`;
+            terminal.innerHTML += `Caminho: ${resultado.caminho.join(' -> ')}\n`;
+            terminal.innerHTML += `Custo até objetivo: ${resultado.custo}\n\n`;
+            
+            terminal.innerHTML += `[CICLO OPERACIONAL COMPLETO]\n`;
+            terminal.innerHTML += `Caminho: ${caminhoCiclo.join(' -> ')}\n`;
+            terminal.innerHTML += `Custo Total de Energia: ${custoCiclo}\n`;
+        }
+    </script>
+</body>
+</html>
